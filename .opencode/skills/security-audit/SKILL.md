@@ -196,6 +196,25 @@ mv "$tmp_b" "$dest_b"  # crash between these = inconsistent state
 ) 9>"$lockfile"
 ```
 
+```bash
+# BAD: opening a path without checking its type — a FIFO blocks forever
+exec 9< "$file"
+
+# GOOD: reject non-regular files before opening, then re-check via the fd
+[ -f "$file" ] || return 1
+exec 9< "$file"
+[ -f /proc/self/fd/9 ] || { exec 9<&-; return 1; }
+```
+
+```bash
+# BAD: huge numeric input can overflow in arithmetic (2^64 compares equal to 0)
+[ "$uid" -eq 0 ] && is_root=1
+
+# GOOD: bound the length and compare strings for exact sentinel values
+[ "${#uid}" -le 10 ] || return 1
+[ "$uid" = "0" ] && is_root=1
+```
+
 ### Regex vs Glob confusion
 
 When auditing `case` statements, remember:
