@@ -65,6 +65,7 @@ case "${1:-help}" in
     fi
     . "$UPDATERBTW_ROOT/config.sh"
     . "$UPDATERBTW_ROOT/backup.sh"
+    . "$UPDATERBTW_ROOT/actions.sh"
     . "$UPDATERBTW_ROOT/updater.sh"
     update_packages
     ;;
@@ -96,6 +97,7 @@ case "${1:-help}" in
     fi
     . "$UPDATERBTW_ROOT/config.sh"
     . "$UPDATERBTW_ROOT/backup.sh"
+    . "$UPDATERBTW_ROOT/actions.sh"
     . "$UPDATERBTW_ROOT/updater.sh"
     if [ -n "$SYSTEMD_INHIBIT" ]; then
       # SECURITY (inherent — issue #5, continued):
@@ -104,7 +106,7 @@ case "${1:-help}" in
       # it to grandchild processes (yay, pacman, makepkg). The actual update
       # may continue running past the timeout. SIGKILL would be more effective
       # but risks corrupting the pacman database or leaving partial installs.
-      timeout "$UPDATEBTW_TIMEOUT" bash -c 'source "$UPDATERBTW_ROOT/config.sh"; source "$UPDATERBTW_ROOT/backup.sh"; source "$UPDATERBTW_ROOT/updater.sh"; update_packages'
+      timeout "$UPDATEBTW_TIMEOUT" bash -c 'source "$UPDATERBTW_ROOT/config.sh"; source "$UPDATERBTW_ROOT/backup.sh"; source "$UPDATERBTW_ROOT/actions.sh"; source "$UPDATERBTW_ROOT/updater.sh"; update_packages'
     else
       update_packages
     fi
@@ -168,6 +170,14 @@ case "${1:-help}" in
         ;;
       *) echo "Usage: updatebtw backup list|restore <path>" >&2; exit 1 ;;
     esac
+    ;;
+  custom)
+    if [ "$(id -u)" -ne 0 ]; then
+      echo "updatebtw: custom requires root. Use: sudo updatebtw custom <command>" >&2
+      exit 1
+    fi
+    . "$UPDATERBTW_ROOT/actions.sh"
+    custom_main "${@:2}"
     ;;
   on)
     if [ "$(id -u)" -ne 0 ]; then
@@ -298,6 +308,10 @@ commands:
   reflector    Update mirrorlist via reflector now
   status       Show current configuration
   tail         Follow the log of a running unattended update
+  custom <command>       Add a command to run after every update
+  custom list            List custom actions
+  custom remove <command> Remove a custom action
+  custom clear [--yes]   Remove all custom actions
   backup list  List available backups
   backup restore <path>  Restore a file from backup
   uninstall    Remove updatebtw (keeps backups)

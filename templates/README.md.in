@@ -32,6 +32,10 @@ sudo updatebtw update
 | `updatebtw on` | Enable automatic updates |
 | `updatebtw off` | Disable automatic updates |
 | `updatebtw reflector` | Refresh mirrorlist via reflector now |
+| `updatebtw custom <command>` | Add a command to run after every update |
+| `updatebtw custom list` | List custom actions |
+| `updatebtw custom remove <command>` | Remove a custom action |
+| `updatebtw custom clear [--yes]` | Remove all custom actions |
 | `updatebtw backup list` | List available backups |
 | `updatebtw backup restore <path>` | Restore latest backup of a file |
 | `updatebtw uninstall` | Remove updatebtw (keeps backups) |
@@ -43,6 +47,23 @@ When `updatebtw update` runs, it:
 1. Refreshes the mirrorlist via reflector (if enabled, respects interval)
 2. Updates system packages via `yay -Syyuu --noconfirm` (or `paru`)
 3. Runs `flatpak update --noninteractive` if flatpak is installed
+4. Runs any configured custom actions
+
+Custom actions are added with `sudo updatebtw custom "<command>"`, for example:
+
+```sh
+sudo updatebtw custom "opencode update"
+```
+
+Actions added through `sudo` run as the invoking user; actions added by actual
+root run as root. Commands are executed directly, not through a shell, so
+arguments are passed literally. Actions run with a minimal environment
+(`HOME`, `USER`, `LOGNAME`, `SHELL`, and a fixed system `PATH`), not the
+user's interactive shell environment. User actions are not restricted to
+trusted paths because they run with that user's own privileges; root actions
+must resolve to root-owned executables that unprivileged users cannot modify.
+A failing action does not mark the package update as failed; it is reported in
+the update log and through desktop notifications.
 
 Updates run as an unprivileged AUR user (`aur_builder` by default) with
 passwordless sudo scoped only to `/usr/bin/pacman`. Shutdown is blocked
@@ -80,6 +101,16 @@ Edit `/etc/updatebtw/updatebtw.conf` or re-run `sudo updatebtw install`.
 - The installer includes a `--verify` flag for source integrity checking.
 - Updates are rate-limited (default 5 min minimum interval) and timeout after
   2 hours to prevent indefinite shutdown blocking.
+- Custom actions are stored as NUL-separated files in a root-owned `700`
+  directory (`/etc/updatebtw/actions.d`), with `600` files. Each file records
+  the run-as identity and argv array, and is executed directly, never through a
+  shell. Actions added through `sudo` run as the invoking user, so user-installed
+  tools never execute as root; actions added by actual root run as root. Each
+  executable is resolved to an absolute path at add time and re-validated at
+  run time. Root actions require the executable and every parent directory to
+  be root-owned and not writable by unprivileged users; user actions instead
+  run with the same trust level as that user's own shell. Each action has a
+  10-minute timeout and is capped at 64 arguments.
 
 ## Uninstall
 

@@ -453,6 +453,10 @@ echo "" >> "$TEMP_INSTALLER"
 echo "# === backup module ===" >> "$TEMP_INSTALLER"
 cat src/lib/backup.sh >> "$TEMP_INSTALLER"
 
+# The actions module is installed as a runtime payload below. It is not
+# concatenated into the installer body because the installer never runs custom
+# actions, and the module uses bash-specific syntax while installer.sh is sh.
+
 # Embed silent-boot module
 echo "" >> "$TEMP_INSTALLER"
 echo "# === silent-boot module ===" >> "$TEMP_INSTALLER"
@@ -487,6 +491,7 @@ embed_payload() {
 embed_payload src/updatebtw /usr/bin/updatebtw 755
 embed_payload src/lib/config.sh /usr/lib/updatebtw/config.sh 644
 embed_payload src/lib/backup.sh /usr/lib/updatebtw/backup.sh 644
+embed_payload src/lib/actions.sh /usr/lib/updatebtw/actions.sh 644
 embed_payload src/lib/updater.sh /usr/lib/updatebtw/updater.sh 644
 embed_payload src/lib/silent-boot.sh /usr/lib/updatebtw/silent-boot.sh 644
 embed_payload src/lib/installer.sh /usr/lib/updatebtw/installer.sh 644
@@ -501,6 +506,7 @@ echo "install_system_files() {" >> "$TEMP_INSTALLER"
 echo "  install_usr_bin_updatebtw" >> "$TEMP_INSTALLER"
 echo "  install_usr_lib_updatebtw_config_sh" >> "$TEMP_INSTALLER"
 echo "  install_usr_lib_updatebtw_backup_sh" >> "$TEMP_INSTALLER"
+echo "  install_usr_lib_updatebtw_actions_sh" >> "$TEMP_INSTALLER"
 echo "  install_usr_lib_updatebtw_updater_sh" >> "$TEMP_INSTALLER"
 echo "  install_usr_lib_updatebtw_silent_boot_sh" >> "$TEMP_INSTALLER"
 echo "  install_usr_lib_updatebtw_installer_sh" >> "$TEMP_INSTALLER"

@@ -4,6 +4,7 @@ setup() {
   mocks_setup
   . "$UPDATERBTW_ROOT/config.sh"
   . "$UPDATERBTW_ROOT/backup.sh"
+  . "$UPDATERBTW_ROOT/actions.sh"
   . "$UPDATERBTW_ROOT/updater.sh"
 }
 

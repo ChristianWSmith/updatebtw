@@ -124,6 +124,10 @@ update_packages() {
     fi
   fi
 
+  # Custom actions are best-effort: a failing action must not mark the system
+  # package update as failed, but users are notified so failures are visible.
+  run_custom_actions || true
+
   _notify success "updatebtw" "Update complete"
   date "+%s" > "$UPDATERBTW_STATE_DIR/last_update"
   chmod 600 "$UPDATERBTW_STATE_DIR/last_update"

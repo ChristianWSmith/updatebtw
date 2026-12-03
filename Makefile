@@ -1,5 +1,5 @@
 SRC = src/updatebtw
-LIBS = src/lib/config.sh src/lib/backup.sh src/lib/updater.sh src/lib/silent-boot.sh src/lib/installer.sh
+LIBS = src/lib/config.sh src/lib/backup.sh src/lib/actions.sh src/lib/updater.sh src/lib/silent-boot.sh src/lib/installer.sh
 SYSTEMD_UNITS = systemd/updatebtw-update.service systemd/updatebtw-update.timer systemd/updatebtw-boot.service
 CONFIG = config/updatebtw.conf
 

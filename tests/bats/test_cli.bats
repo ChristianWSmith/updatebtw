@@ -142,6 +142,39 @@ SUB
   grep "flatpak update.*--noninteractive" /tmp/mock_log >/dev/null
 }
 
+@test "cli custom adds, lists, and removes an action" {
+  unset SUDO_USER
+  local base="/opt/updatebtw-cli-actions-test"
+  mkdir -p "$base"
+  chmod 700 "$base"
+  export UPDATERBTW_ACTIONS_DIR="$(mktemp -d "$base/run.XXXXXX")"
+  chmod 700 "$UPDATERBTW_ACTIONS_DIR"
+
+  run "$CLI" custom /usr/bin/true
+  [ "$status" -eq 0 ]
+
+  run "$CLI" custom list
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"/usr/bin/true"* ]]
+
+  run "$CLI" custom remove /usr/bin/true
+  [ "$status" -eq 0 ]
+
+  run "$CLI" custom list
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"No custom actions configured"* ]]
+
+  rm -rf "$UPDATERBTW_ACTIONS_DIR"
+  rmdir "$base" 2>/dev/null || true
+}
+
+@test "cli custom requires root" {
+  unset -f su
+  run su -s /bin/bash test_user -c "$CLI custom /usr/bin/true"
+  [ "$status" -eq 1 ]
+  [[ "$output" == *"requires root"* ]]
+}
+
 @test "cli backup list shows no backups initially" {
   run "$CLI" backup list
   [ "$status" -eq 0 ]

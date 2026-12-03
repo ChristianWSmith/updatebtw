@@ -46,6 +46,13 @@ echo "reflector $*" >> /var/log/updatebtw-integration.log
 EOF
 RUN chmod +x /usr/local/bin/reflector
 
+# Mock custom action for custom-action integration tests
+RUN cat > /usr/local/bin/updatebtw-custom-test << 'EOF'
+#!/bin/sh
+printf 'custom-action %s\n' "$*" >> /var/log/updatebtw-integration.log
+EOF
+RUN chmod +x /usr/local/bin/updatebtw-custom-test
+
 # Mock systemd-inhibit (Docker has no systemd)
 RUN cat > /usr/local/bin/systemd-inhibit << 'EOF'
 #!/bin/sh
