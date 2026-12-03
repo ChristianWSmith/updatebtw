@@ -245,7 +245,7 @@ _action_resolve_exec() {
 # Resolve a command for a non-root user using that user's login shell PATH.
 # The lookup itself runs as the user, never as root.
 _action_resolve_user_exec() {
-  local user="$1" cmd="$2" resolved real output runuser_bin env_bin bash_bin timeout_bin
+  local user="$1" cmd="$2" resolved real output runuser_bin env_bin bash_bin timeout_bin setsid_bin
 
   _action_load_user "$user" || {
     echo "updatebtw: user '$user' does not exist" >&2
@@ -262,20 +262,31 @@ _action_resolve_user_exec() {
       env_bin="$(_action_resolve_exec env 2>/dev/null)" || return 1
       bash_bin="$(_action_resolve_exec bash 2>/dev/null)" || return 1
       timeout_bin="$(_action_resolve_exec timeout 2>/dev/null)" || return 1
+      setsid_bin="$(_action_resolve_exec setsid 2>/dev/null)" || {
+        echo "updatebtw: setsid is required to resolve commands for user '$user'" >&2
+        return 1
+      }
 
       # A login shell normally reads ~/.bash_profile, but some users set PATH
       # in ~/.bashrc, which bash skips for non-interactive shells. Use -lic and
       # wrap the result in markers so startup output cannot be mistaken for the
       # command path. This runs as the target user, never as root.
+      #
+      # Run under `setsid` so the shell has no controlling terminal: `timeout`
+      # puts the command in its own background process group, and an
+      # interactive bash that touches the controlling terminal would receive
+      # SIGTTOU/SIGTTIN and stop, hanging the update. -k sends SIGKILL if the
+      # command stops anyway; stdin comes from /dev/null so it never reads the
+      # caller's terminal.
       # shellcheck disable=SC2016 # $1 is expanded by the target user's bash.
-      output="$("$timeout_bin" 15 "$runuser_bin" -u "$user" -- "$env_bin" -i \
+      output="$("$setsid_bin" "$timeout_bin" -k 5 15 "$runuser_bin" -u "$user" -- "$env_bin" -i \
         "HOME=$_ACTION_USER_HOME" \
         "USER=$user" \
         "LOGNAME=$user" \
         "SHELL=$_ACTION_USER_SHELL" \
         "PATH=$_ACTION_SAFE_PATH" \
         "$bash_bin" -lic 'printf "__UPDATEBTW_CMD__%s__UPDATEBTW_END__" "$(command -v -- "$1" 2>/dev/null)"' \
-        bash "$cmd" 2>/dev/null)" || true
+        bash "$cmd" < /dev/null 2>/dev/null)" || true
 
       resolved=""
       case "$output" in
@@ -809,8 +820,9 @@ _action_run_user_command() {
     fi
   fi
 
+  # stdin from /dev/null so an interactive action cannot stop on the terminal.
   "$runuser_bin" -u "$user" -- "$env_bin" -i "${envargs[@]}" \
-    "$timeout_bin" "$timeout_secs" "$@"
+    "$timeout_bin" -k 5 "$timeout_secs" "$@" < /dev/null
 }
 
 run_custom_actions() {
@@ -865,8 +877,10 @@ run_custom_actions() {
     if [ "$run_as" = "root" ]; then
       # Run from / with a fixed system PATH so child processes and `env`
       # shebangs cannot be hijacked by an unprivileged user's PATH entry.
+      # stdin from /dev/null so an interactive action cannot stop on the
+      # terminal; -k sends SIGKILL if it ignores SIGTERM.
       ( cd / && PATH="$_ACTION_SAFE_PATH" HOME="/root" \
-          timeout "$timeout_secs" "${cmd[@]}" )
+          timeout -k 5 "$timeout_secs" "${cmd[@]}" < /dev/null )
       rc=$?
     else
       _action_run_user_command "$run_as" "$timeout_secs" "${cmd[@]}"

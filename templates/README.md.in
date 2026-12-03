@@ -58,12 +58,12 @@ sudo updatebtw custom "opencode update"
 Actions added through `sudo` run as the invoking user; actions added by actual
 root run as root. Commands are executed directly, not through a shell, so
 arguments are passed literally. Actions run with a minimal environment
-(`HOME`, `USER`, `LOGNAME`, `SHELL`, and a fixed system `PATH`), not the
-user's interactive shell environment. User actions are not restricted to
-trusted paths because they run with that user's own privileges; root actions
-must resolve to root-owned executables that unprivileged users cannot modify.
-A failing action does not mark the package update as failed; it is reported in
-the update log and through desktop notifications.
+(`HOME`, `USER`, `LOGNAME`, `SHELL`, and a fixed system `PATH`) and read from
+`/dev/null`, not the user's interactive shell environment. User actions are not
+restricted to trusted paths because they run with that user's own privileges;
+root actions must resolve to root-owned executables that unprivileged users
+cannot modify. A failing action does not mark the package update as failed; it
+is reported in the update log and through desktop notifications.
 
 Updates run as an unprivileged AUR user (`aur_builder` by default) with
 passwordless sudo scoped only to `/usr/bin/pacman`. Shutdown is blocked

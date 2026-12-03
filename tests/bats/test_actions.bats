@@ -337,6 +337,18 @@ SCRIPT
   rm -f "$bin"
 }
 
+@test "user command resolution does not hang on a controlling terminal" {
+  id test_user >/dev/null 2>&1 || skip "test_user not available"
+  command -v script >/dev/null 2>&1 || skip "script not available"
+  # Regression: `timeout` runs the resolution shell in a background process
+  # group; an interactive bash with a controlling terminal stops with SIGTTOU,
+  # hanging `custom add`. Resolution must detach via setsid.
+  run command timeout 20 script -qec \
+    "bash -c '. \"$UPDATERBTW_ROOT/actions.sh\"; _action_resolve_user_exec test_user env >/dev/null'" \
+    /dev/null
+  [ "$status" -eq 0 ]
+}
+
 @test "root custom_add rejects a user-owned executable" {
   id test_user >/dev/null 2>&1 || skip "test_user not available"
   local bin

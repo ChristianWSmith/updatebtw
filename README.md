@@ -8,7 +8,7 @@ Not affiliated with or endorsed by the Arch Linux project.
 ```sh
 curl -sSfL -o /tmp/updatebtw-installer.sh \
   https://raw.githubusercontent.com/ChristianWSmith/updatebtw/main/installer.sh &&
-echo "92cab5aea2d97fa76dffd1fccc413912bb800bc0fa34c6e956a22c290aeb46e7  /tmp/updatebtw-installer.sh" | sha256sum -c - &&
+echo "d0cb43394b6d683271a611426dff19eaa4753612a3e890226bcb4db3904267e0  /tmp/updatebtw-installer.sh" | sha256sum -c - &&
 sudo bash /tmp/updatebtw-installer.sh
 ```
 
@@ -58,12 +58,12 @@ sudo updatebtw custom "opencode update"
 Actions added through `sudo` run as the invoking user; actions added by actual
 root run as root. Commands are executed directly, not through a shell, so
 arguments are passed literally. Actions run with a minimal environment
-(`HOME`, `USER`, `LOGNAME`, `SHELL`, and a fixed system `PATH`), not the
-user's interactive shell environment. User actions are not restricted to
-trusted paths because they run with that user's own privileges; root actions
-must resolve to root-owned executables that unprivileged users cannot modify.
-A failing action does not mark the package update as failed; it is reported in
-the update log and through desktop notifications.
+(`HOME`, `USER`, `LOGNAME`, `SHELL`, and a fixed system `PATH`) and read from
+`/dev/null`, not the user's interactive shell environment. User actions are not
+restricted to trusted paths because they run with that user's own privileges;
+root actions must resolve to root-owned executables that unprivileged users
+cannot modify. A failing action does not mark the package update as failed; it
+is reported in the update log and through desktop notifications.
 
 Updates run as an unprivileged AUR user (`aur_builder` by default) with
 passwordless sudo scoped only to `/usr/bin/pacman`. Shutdown is blocked

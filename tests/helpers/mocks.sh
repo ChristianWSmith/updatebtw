@@ -153,8 +153,25 @@ flock() {
   return 0
 }
 
-# Mock timeout
+# Mock timeout — accept and ignore an optional -k/--kill-after DURATION
 timeout() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -k|--kill-after)
+        [ "$#" -ge 2 ] || return 1
+        shift 2
+        ;;
+      --kill-after=*)
+        shift
+        ;;
+      -k*)
+        shift
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
   local duration="$1"
   shift
   "$@"
