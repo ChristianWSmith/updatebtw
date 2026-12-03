@@ -337,6 +337,26 @@ SCRIPT
   rm -f "$bin"
 }
 
+@test "SUDO_USER custom_add keeps a symlinked user command path" {
+  id test_user >/dev/null 2>&1 || skip "test_user not available"
+  local target bin
+  target="$ACTION_BIN_DIR/logargs"
+  bin="/home/test_user/.local/bin/ua-symlink"
+  mkdir -p /home/test_user/.local/bin
+  ln -sfn "$target" "$bin"
+  chown -h test_user:test_user "$bin" 2>/dev/null || true
+  export SUDO_USER=test_user
+
+  run custom_add "$bin" alpha
+  [ "$status" -eq 0 ]
+
+  run custom_list
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"$bin"* ]]
+
+  rm -f "$bin"
+}
+
 @test "user command resolution does not hang on a controlling terminal" {
   id test_user >/dev/null 2>&1 || skip "test_user not available"
   command -v script >/dev/null 2>&1 || skip "script not available"

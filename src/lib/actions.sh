@@ -245,7 +245,7 @@ _action_resolve_exec() {
 # Resolve a command for a non-root user using that user's login shell PATH.
 # The lookup itself runs as the user, never as root.
 _action_resolve_user_exec() {
-  local user="$1" cmd="$2" resolved real output runuser_bin env_bin bash_bin timeout_bin setsid_bin
+  local user="$1" cmd="$2" resolved output runuser_bin env_bin timeout_bin setsid_bin shell_bin
 
   _action_load_user "$user" || {
     echo "updatebtw: user '$user' does not exist" >&2
@@ -260,39 +260,53 @@ _action_resolve_user_exec() {
         return 1
       }
       env_bin="$(_action_resolve_exec env 2>/dev/null)" || return 1
-      bash_bin="$(_action_resolve_exec bash 2>/dev/null)" || return 1
       timeout_bin="$(_action_resolve_exec timeout 2>/dev/null)" || return 1
       setsid_bin="$(_action_resolve_exec setsid 2>/dev/null)" || {
         echo "updatebtw: setsid is required to resolve commands for user '$user'" >&2
         return 1
       }
 
-      # A login shell normally reads ~/.bash_profile, but some users set PATH
-      # in ~/.bashrc, which bash skips for non-interactive shells. Use -lic and
-      # wrap the result in markers so startup output cannot be mistaken for the
-      # command path. This runs as the target user, never as root.
+      shell_bin="$_ACTION_USER_SHELL"
+      [ -x "$shell_bin" ] || {
+        echo "updatebtw: login shell '$shell_bin' for user '$user' is not executable" >&2
+        return 1
+      }
+
+      # Use the user's own login shell so its configuration (PATH,
+      # fish_user_paths, aliases) is applied — a fish user's PATH is not
+      # visible to bash. The script below is valid in bash, zsh, fish, and
+      # POSIX sh: it prints markers around `command -v --`, with no
+      # shell-specific syntax such as $(...). This runs as the target user,
+      # never as root.
       #
       # Run under `setsid` so the shell has no controlling terminal: `timeout`
       # puts the command in its own background process group, and an
-      # interactive bash that touches the controlling terminal would receive
+      # interactive shell that touches the controlling terminal would receive
       # SIGTTOU/SIGTTIN and stop, hanging the update. -k sends SIGKILL if the
       # command stops anyway; stdin comes from /dev/null so it never reads the
       # caller's terminal.
-      # shellcheck disable=SC2016 # $1 is expanded by the target user's bash.
+      # shellcheck disable=SC2016 # expanded by the target user's shell.
       output="$("$setsid_bin" "$timeout_bin" -k 5 15 "$runuser_bin" -u "$user" -- "$env_bin" -i \
         "HOME=$_ACTION_USER_HOME" \
         "USER=$user" \
         "LOGNAME=$user" \
-        "SHELL=$_ACTION_USER_SHELL" \
+        "SHELL=$shell_bin" \
         "PATH=$_ACTION_SAFE_PATH" \
-        "$bash_bin" -lic 'printf "__UPDATEBTW_CMD__%s__UPDATEBTW_END__" "$(command -v -- "$1" 2>/dev/null)"' \
-        bash "$cmd" < /dev/null 2>/dev/null)" || true
+        "UPDATEBTW_RESOLVE_CMD=$cmd" \
+        "$shell_bin" -lic \
+'printf "%s\n" "__UPDATEBTW_CMD__"
+command -v -- "$UPDATEBTW_RESOLVE_CMD" 2>/dev/null
+printf "%s\n" "__UPDATEBTW_END__"' \
+        < /dev/null 2>/dev/null)" || true
 
       resolved=""
       case "$output" in
         *__UPDATEBTW_CMD__*__UPDATEBTW_END__*)
           resolved="${output#*__UPDATEBTW_CMD__}"
           resolved="${resolved%%__UPDATEBTW_END__*}"
+          # Trim the newlines around the markers so only the path remains.
+          resolved="${resolved#"${resolved%%[![:space:]]*}"}"
+          resolved="${resolved%"${resolved##*[![:space:]]}"}"
           ;;
       esac
 
@@ -303,14 +317,22 @@ _action_resolve_user_exec() {
       ;;
   esac
 
-  real="$(readlink -f -- "$resolved" 2>/dev/null)" || return 1
-  [ -n "$real" ] || return 1
-  [ -f "$real" ] && [ -x "$real" ] || return 1
-  printf '%s\n' "$real"
+  # Store the path as found rather than canonicalizing it. User actions run
+  # with the user's own privileges, so following a symlink at run time is no
+  # more powerful than the user running the same command; keeping the symlink
+  # means tools that repoint a versioned binary (e.g. claude, opencode) keep
+  # working after they self-update.
+  case "$resolved" in
+    /*) ;;
+    *) return 1 ;;
+  esac
+  [ -f "$resolved" ] && [ -x "$resolved" ] || return 1
+  printf '%s\n' "$resolved"
 }
 
-# Best-effort canonicalization for `custom remove`. The binary may already be
-# uninstalled, in which case the original path is kept.
+# Best-effort resolution for `custom remove`. Root commands are canonicalized;
+# user commands keep the path as found (symlinks are not resolved). The binary
+# may already be uninstalled, in which case the original path is kept.
 _action_canonicalize_for_removal() {
   local user="$1" cmd="$2" resolved real
   case "$cmd" in
