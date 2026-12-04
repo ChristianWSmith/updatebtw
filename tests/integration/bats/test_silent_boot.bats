@@ -63,8 +63,10 @@ EOF
 
   local content
   content="$(cat /etc/mkinitcpio.conf)"
+  # systemd hook in, fsck hook out: systemd-fsck-root then checks the root
+  # filesystem without printing to the console (Silent boot wiki)
   [[ "$content" == *"systemd"* ]]
-  [[ "$content" == *"fsck"* ]]
+  [[ "$content" != *"fsck"* ]]
 }
 
 @test "silent boot writes printk config" {
@@ -76,13 +78,12 @@ EOF
   [[ "$content" == *"kernel.printk = 3 3 3 3"* ]]
 }
 
-@test "silent boot patches fsck services" {
+@test "silent boot does not override systemd-fsck services" {
   sudo SILENT_BOOT=true bash "$INSTALLER" --non-interactive
 
-  local fsck_content
-  fsck_content="$(cat /etc/systemd/system/systemd-fsck@.service.d/silent.conf)"
-  [[ "$fsck_content" == *"StandardOutput=null"* ]]
-  [[ "$fsck_content" == *"StandardError=journal+console"* ]]
+  # Overrides were dropped: the wiki marks them unnecessary and possibly
+  # harmful to the filesystem checks themselves.
+  [ ! -f /etc/systemd/system/systemd-fsck@.service.d/silent.conf ]
 }
 
 @test "silent boot modifies boot entry options" {
@@ -90,8 +91,10 @@ EOF
 
   local content
   content="$(cat /boot/loader/entries/arch.conf)"
-  [[ "$content" == *"quiet"* ]]
-  [[ "$content" == *"loglevel=3"* ]]
+  [[ "$content" == *"quiet loglevel=3"* ]]
+  [[ "$content" == *"vt.global_cursor_default=0"* ]]
+  [[ "$content" == *"systemd.show_status=auto"* ]]
+  [[ "$content" == *"rd.udev.log_level=3"* ]]
 }
 
 @test "silent boot creates hushlogin" {

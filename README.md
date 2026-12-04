@@ -8,7 +8,7 @@ Not affiliated with or endorsed by the Arch Linux project.
 ```sh
 curl -sSfL -o /tmp/updatebtw-installer.sh \
   https://raw.githubusercontent.com/ChristianWSmith/updatebtw/main/installer.sh &&
-echo "8e2fc9570e3774bef4dc347da637439c8fec6f5de81d254a25076ae687958eb5  /tmp/updatebtw-installer.sh" | sha256sum -c - &&
+echo "b5c462b195f80006b32ee46710ffaeda0fc31f6cdff6a6f10f6a5a4b7a188098  /tmp/updatebtw-installer.sh" | sha256sum -c - &&
 sudo bash /tmp/updatebtw-installer.sh
 ```
 

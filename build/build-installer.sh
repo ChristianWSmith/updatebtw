@@ -167,13 +167,13 @@ main() {
     local silent_boot_msg
     case "$bootloader" in
       systemd-boot)
-        silent_boot_msg="Configure silent boot?\n\nDetected: systemd-boot\n\nReduces boot messages by modifying boot loader entries,\nmkinitcpio, systemd-fsck services, and kernel printk settings."
+        silent_boot_msg="Configure silent boot?\n\nDetected: systemd-boot\n\nReduces boot messages by modifying boot loader entries,\nmkinitcpio hooks, and kernel printk settings."
         ;;
       grub)
-        silent_boot_msg="Configure silent boot?\n\nDetected: GRUB\n\nReduces boot messages by configuring GRUB timeout settings,\nregenerating grub.cfg, and adjusting mkinitcpio, systemd-fsck\nservices, and kernel printk settings."
+        silent_boot_msg="Configure silent boot?\n\nDetected: GRUB\n\nReduces boot messages by configuring GRUB timeouts and\nkernel parameters, regenerating grub.cfg, and adjusting\nmkinitcpio hooks and kernel printk settings."
         ;;
       unknown)
-        silent_boot_msg="Configure silent boot?\n\nNo supported bootloader detected (systemd-boot or GRUB).\n\nBootloader-specific changes will be skipped, but generic\nchanges will still apply: mkinitcpio, systemd-fsck services,\nand kernel printk settings."
+        silent_boot_msg="Configure silent boot?\n\nNo supported bootloader detected (systemd-boot or GRUB).\n\nBootloader-specific changes will be skipped, but generic\nchanges will still apply: mkinitcpio hooks and kernel\nprintk settings."
         ;;
     esac
 

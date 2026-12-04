@@ -21,7 +21,7 @@ make clean        # removes generated installer.sh and README.md
 - `src/lib/backup.sh` — file backup/restore with manifest and rotation.
 - `src/lib/actions.sh` — custom actions: root-only storage in `/etc/updatebtw/actions.d`, per-action run-as identity (invoking sudo user, or root when added by root), direct argv execution (no shell), executable path trust validation for root-run actions only.
 - `src/lib/updater.sh` — core update logic: rate limiting, mirrorlist refresh, AUR helper invocation, flatpak updates, custom action execution.
-- `src/lib/silent-boot.sh` — modifies bootloader, mkinitcpio, sysctl, systemd services for quiet boot.
+- `src/lib/silent-boot.sh` — implements the Arch wiki Silent boot guide: boot loader entries/GRUB config, kernel command line, mkinitcpio hooks, sysctl, `~/.hushlogin`. Discovers the ESP and XBOOTLDR mount points rather than assuming `/boot`.
 - `src/lib/installer.sh` — installer helper functions (AUR user setup, AUR helper build).
 - `build/build-installer.sh` — concatenates all source into a single self-extracting `installer.sh` with base64 payloads and integrity hash.
 - `config/updatebtw.conf` — default config template (embedded into installer).
